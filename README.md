@@ -1,6 +1,6 @@
 # Enterprise IT Support Agentic RAG Copilot
 
-An end-to-end **Forward Deployed Engineer (FDE) project** that turns a notebook-style Agentic RAG workflow into a deployable internal product using **LangGraph, FastAPI, Pinecone, Groq, Tavily, HuggingFace Sentence Transformers, HTML, CSS, and JavaScript**.
+An end-to-end **Forward Deployed Engineer (FDE) project** that turns a notebook-style Agentic RAG workflow into a deployable internal product using **LangGraph, FastAPI, Pinecone (`PineconeEmbeddings`), Groq, Tavily, HTML, CSS, and JavaScript**.
 
 ---
 
@@ -186,13 +186,13 @@ The system therefore controls **what to do next** based on its current state.
 |---|---|---|
 | Agent workflow | LangGraph | Stateful routing and conditional decisions |
 | LLM | Groq (`openai/gpt-oss-120b`) | Routing, grading, rewriting, answer generation |
-| Embeddings | HuggingFace `sentence-transformers/all-MiniLM-L6-v2` | 384-dimensional vector embeddings |
+| Embeddings | Pinecone Embeddings (`multilingual-e5-large`) | 1024-dimensional hosted vector embeddings (no local PyTorch/transformers) |
 | Vector DB | Pinecone | Private enterprise knowledge base |
 | External search | Tavily | Fallback when company KB is insufficient |
 | API | FastAPI | Backend and REST endpoints |
 | Frontend | HTML/CSS/JavaScript | Employee-facing interface |
 | Audit | SQLite | Basic decision-path logging |
-| Packaging | Docker | Reproducible deployment |
+| Packaging | Docker / Render | Reproducible cloud deployment |
 
 ---
 
@@ -211,7 +211,7 @@ Enterprise-IT-Support-Agentic-RAG-Copilot/
 │   │
 │   ├── rag/
 │   │   ├── state.py               # LangGraph state + structured decisions
-│   │   ├── vector_store.py        # Pinecone + HuggingFace embeddings
+│   │   ├── vector_store.py        # Pinecone vector store + PineconeEmbeddings
 │   │   └── workflow.py            # Complete Agentic RAG graph
 │   │
 │   ├── services/
@@ -248,7 +248,7 @@ Enterprise-IT-Support-Agentic-RAG-Copilot/
 
 ---
 
-## 7. Setup
+## 7. Setup & Render Deployment
 
 ### Step 1 — Create and activate virtual environment
 
@@ -271,7 +271,6 @@ source .venv/bin/activate
 ```bash
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-pip install langchain-huggingface sentence-transformers langchain-groq
 ```
 
 ### Step 3 — Configure environment
@@ -283,8 +282,8 @@ Create a `.env` file in the project root directory with the following variables:
 GROQ_API_KEY=your_groq_api_key_here
 GROQ_MODEL=openai/gpt-oss-120b
 
-# Embeddings (HuggingFace Sentence Transformers - 384 dimensions)
-EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
+# Embeddings (Pinecone Embeddings - 1024 dimensions)
+EMBEDDING_MODEL=multilingual-e5-large
 
 # External Search
 TAVILY_API_KEY=your_tavily_api_key_here
@@ -307,13 +306,14 @@ APP_ENV=development
 |---|---|---|---|
 | `GROQ_API_KEY` | API key for Groq LLM (routing, grading, generation) | `gsk_...` | ✅ Yes |
 | `GROQ_MODEL` | Groq model identifier | `openai/gpt-oss-120b` | ⚠️ Optional (default: `openai/gpt-oss-120b`) |
-| `EMBEDDING_MODEL` | HuggingFace embedding model (384 dimensions) | `sentence-transformers/all-MiniLM-L6-v2` | ⚠️ Optional (default: `sentence-transformers/all-MiniLM-L6-v2`) |
+| `EMBEDDING_MODEL` | Pinecone embedding model (1024 dimensions) | `multilingual-e5-large` | ⚠️ Optional (default: `multilingual-e5-large`) |
 | `TAVILY_API_KEY` | API key for Tavily web search | `tvly-...` | ✅ Yes |
 | `PINECONE_API_KEY` | API key for Pinecone vector database | `pckey-...` | ✅ Yes |
 | `PINECONE_INDEX_NAME` | Pinecone index name | `fde-it-support-rag` | ⚠️ Optional (default: `fde-it-support-rag`) |
 | `PINECONE_NAMESPACE` | Pinecone namespace for document isolation | `company-it-kb` | ⚠️ Optional (default: `company-it-kb`) |
 | `ADMIN_API_KEY` | Secret key for admin endpoints (document ingestion) | `change-me` | ⚠️ Optional (default: `change-me`) |
 | `APP_ENV` | Application environment | `development` or `production` | ⚠️ Optional (default: `development`) |
+| `PYTHON_VERSION` | Python runtime version (recommended on Render) | `3.13.5` | ⚠️ Recommended on Render |
 
 **⚠️ Important Security Notes:**
 
@@ -337,28 +337,36 @@ Load Documents
    ↓
 Chunk Text
    ↓
-HuggingFace Embeddings (384d)
+Pinecone Embeddings (multilingual-e5-large, 1024d)
    ↓
 Pinecone Vector Database
 ```
 
-### Step 5 — Run the application
+### Step 5 — Run the application locally
 
 ```bash
 python run.py
 ```
 
-Open:
+Open the URL printed by Uvicorn (for example `http://127.0.0.1:8080` or `http://127.0.0.1:8000` depending on your `run.py` port configuration):
 
 ```text
-[http://127.0.0.1:8000](http://127.0.0.1:8000)
+[http://127.0.0.1:8080](http://127.0.0.1:8080)
 ```
 
 FastAPI API docs:
 
 ```text
-[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+[http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs)
 ```
+
+### Step 6 — Deploy on Render
+
+1. Push your code (`requirements.txt`, `app/core/config.py`, `app/rag/vector_store.py`, etc.) to GitHub.
+2. Create a **Web Service** on Render connected to your repository.
+3. Set `PYTHON_VERSION=3.13.5` and `EMBEDDING_MODEL=multilingual-e5-large` (along with your API keys) in **Environment**.
+4. Use build command `pip install -r requirements.txt` and start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (or deploy via `Dockerfile`).
+5. Use **Clear build cache & deploy** when clearing out old cached packages.
 
 ---
 
@@ -488,7 +496,7 @@ Load Text
   ↓
 Recursive Chunking
   ↓
-Embeddings
+Pinecone Embeddings (1024d)
   ↓
 Pinecone Indexing
   ↓
