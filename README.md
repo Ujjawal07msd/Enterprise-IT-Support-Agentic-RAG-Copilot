@@ -1,6 +1,6 @@
 # Enterprise IT Support Agentic RAG Copilot
 
-An end-to-end **Forward Deployed Engineer (FDE) project** that turns a notebook-style Agentic RAG workflow into a deployable internal product using **LangGraph, FastAPI, Pinecone, Groq, Tavily, HTML, CSS, and JavaScript**.
+An end-to-end **Forward Deployed Engineer (FDE) project** that turns a notebook-style Agentic RAG workflow into a deployable internal product using **LangGraph, FastAPI, Pinecone, Groq, Tavily, HuggingFace Sentence Transformers, HTML, CSS, and JavaScript**.
 
 ---
 
@@ -185,8 +185,8 @@ The system therefore controls **what to do next** based on its current state.
 | Layer | Technology | Purpose |
 |---|---|---|
 | Agent workflow | LangGraph | Stateful routing and conditional decisions |
-| LLM | Groq | Routing, grading, rewriting, answer generation |
-| Embeddings | HuggingFace `all-MiniLM-L6-v2` | Local 384-dimensional embeddings |
+| LLM | Groq (`openai/gpt-oss-120b`) | Routing, grading, rewriting, answer generation |
+| Embeddings | HuggingFace `sentence-transformers/all-MiniLM-L6-v2` | 384-dimensional vector embeddings |
 | Vector DB | Pinecone | Private enterprise knowledge base |
 | External search | Tavily | Fallback when company KB is insufficient |
 | API | FastAPI | Backend and REST endpoints |
@@ -199,7 +199,7 @@ The system therefore controls **what to do next** based on its current state.
 ## 6. Project Structure
 
 ```text
-FDE_Agentic_RAG_IT_Copilot/
+Enterprise-IT-Support-Agentic-RAG-Copilot/
 │
 ├── app/
 │   ├── api/
@@ -211,7 +211,7 @@ FDE_Agentic_RAG_IT_Copilot/
 │   │
 │   ├── rag/
 │   │   ├── state.py               # LangGraph state + structured decisions
-│   │   ├── vectorstore.py         # Pinecone + embeddings
+│   │   ├── vector_store.py        # Pinecone + HuggingFace embeddings
 │   │   └── workflow.py            # Complete Agentic RAG graph
 │   │
 │   ├── services/
@@ -236,7 +236,9 @@ FDE_Agentic_RAG_IT_Copilot/
 │   └── test_ingestion.py
 │
 ├── uploads/
+├── .dockerignore
 ├── .env.example
+├── .gitignore
 ├── Dockerfile
 ├── ingest_sample_kb.py
 ├── requirements.txt
@@ -248,28 +250,28 @@ FDE_Agentic_RAG_IT_Copilot/
 
 ## 7. Setup
 
-### Step 1 — Create virtual environment
+### Step 1 — Create and activate virtual environment
 
-```bash
-python -m venv venv
-```
+Windows (PowerShell):
 
-Windows:
-
-```bash
-venv\Scripts\activate
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
 macOS/Linux:
 
 ```bash
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
 ### Step 2 — Install dependencies
 
 ```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+pip install langchain-huggingface sentence-transformers langchain-groq
 ```
 
 ### Step 3 — Configure environment
@@ -277,9 +279,12 @@ pip install -r requirements.txt
 Create a `.env` file in the project root directory with the following variables:
 
 ```env
-# LLM API Keys
+# LLM Provider (Groq)
 GROQ_API_KEY=your_groq_api_key_here
-OPENAI_API_KEY=your_openai_api_key_here
+GROQ_MODEL=openai/gpt-oss-120b
+
+# Embeddings (HuggingFace Sentence Transformers - 384 dimensions)
+EMBEDDING_MODEL=sentence-transformers/all-MiniLM-L6-v2
 
 # External Search
 TAVILY_API_KEY=your_tavily_api_key_here
@@ -289,13 +294,8 @@ PINECONE_API_KEY=your_pinecone_api_key_here
 PINECONE_INDEX_NAME=fde-it-support-rag
 PINECONE_NAMESPACE=company-it-kb
 
-# LLM Models
-GROQ_MODEL=openai/gpt-oss-20b
-OPENAI_MODEL=gpt-4o-mini
-EMBEDDING_MODEL=text-embedding-3-small
-
 # Security
-ADMIN_API_KEY=change-me-in-production
+ADMIN_API_KEY=change-me
 
 # Application Settings
 APP_ENV=development
@@ -306,15 +306,13 @@ APP_ENV=development
 | Variable | Description | Example | Required |
 |---|---|---|---|
 | `GROQ_API_KEY` | API key for Groq LLM (routing, grading, generation) | `gsk_...` | ✅ Yes |
-| `OPENAI_API_KEY` | API key for OpenAI (embeddings and fallback LLM) | `sk-...` | ✅ Yes |
+| `GROQ_MODEL` | Groq model identifier | `openai/gpt-oss-120b` | ⚠️ Optional (default: `openai/gpt-oss-120b`) |
+| `EMBEDDING_MODEL` | HuggingFace embedding model (384 dimensions) | `sentence-transformers/all-MiniLM-L6-v2` | ⚠️ Optional (default: `sentence-transformers/all-MiniLM-L6-v2`) |
 | `TAVILY_API_KEY` | API key for Tavily web search | `tvly-...` | ✅ Yes |
 | `PINECONE_API_KEY` | API key for Pinecone vector database | `pckey-...` | ✅ Yes |
 | `PINECONE_INDEX_NAME` | Pinecone index name | `fde-it-support-rag` | ⚠️ Optional (default: `fde-it-support-rag`) |
 | `PINECONE_NAMESPACE` | Pinecone namespace for document isolation | `company-it-kb` | ⚠️ Optional (default: `company-it-kb`) |
-| `GROQ_MODEL` | Groq model identifier | `openai/gpt-oss-20b` | ⚠️ Optional (default: `openai/gpt-oss-20b`) |
-| `OPENAI_MODEL` | OpenAI model identifier | `gpt-4o-mini` | ⚠️ Optional (default: `gpt-4o-mini`) |
-| `EMBEDDING_MODEL` | Embedding model for vectorization | `text-embedding-3-small` | ⚠️ Optional (default: `text-embedding-3-small`) |
-| `ADMIN_API_KEY` | Secret key for admin endpoints (document ingestion) | `your-secure-key` | ⚠️ Optional (default: `change-me`) |
+| `ADMIN_API_KEY` | Secret key for admin endpoints (document ingestion) | `change-me` | ⚠️ Optional (default: `change-me`) |
 | `APP_ENV` | Application environment | `development` or `production` | ⚠️ Optional (default: `development`) |
 
 **⚠️ Important Security Notes:**
@@ -339,7 +337,7 @@ Load Documents
    ↓
 Chunk Text
    ↓
-HuggingFace Embeddings
+HuggingFace Embeddings (384d)
    ↓
 Pinecone Vector Database
 ```
@@ -353,13 +351,13 @@ python run.py
 Open:
 
 ```text
-http://127.0.0.1:8000
+[http://127.0.0.1:8000](http://127.0.0.1:8000)
 ```
 
 FastAPI API docs:
 
 ```text
-http://127.0.0.1:8000/docs
+[http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 ```
 
 ---
@@ -538,5 +536,3 @@ Response contains:
 Protected by the `X-Admin-Key` request header.
 
 Uploads a document and adds its chunks to Pinecone.
-
----
