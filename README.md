@@ -1,5 +1,14 @@
 # Enterprise IT Support Agentic RAG Copilot
 
+[![Live App](https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/)
+[![API Docs](https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/docs)
+
+- **Live Website:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/
+- **API Health Check:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/api/health
+- **Interactive API Docs:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/docs
+
+> *Note: Hosted on Render's free tier — if the service has been idle for 15 minutes, the first request may take ~50–60 seconds while the container wakes up.*
+
 An end-to-end **Forward Deployed Engineer (FDE) project** that turns a notebook-style Agentic RAG workflow into a deployable internal product using **LangGraph, FastAPI, Pinecone (`PineconeEmbeddings`), Groq, Tavily, HTML, CSS, and JavaScript**.
 
 ---
@@ -348,25 +357,28 @@ Pinecone Vector Database
 python run.py
 ```
 
-Open the URL printed by Uvicorn (for example `http://127.0.0.1:8080` or `http://127.0.0.1:8000` depending on your `run.py` port configuration):
+Open the local URL printed by Uvicorn:
 
 ```text
 [http://127.0.0.1:8080](http://127.0.0.1:8080)
 ```
 
-FastAPI API docs:
+Local FastAPI API docs:
 
 ```text
 [http://127.0.0.1:8080/docs](http://127.0.0.1:8080/docs)
 ```
 
-### Step 6 — Deploy on Render
+### Step 6 — Live Deployment (Render)
 
-1. Push your code (`requirements.txt`, `app/core/config.py`, `app/rag/vector_store.py`, etc.) to GitHub.
-2. Create a **Web Service** on Render connected to your repository.
-3. Set `PYTHON_VERSION=3.13.5` and `EMBEDDING_MODEL=multilingual-e5-large` (along with your API keys) in **Environment**.
-4. Use build command `pip install -r requirements.txt` and start command `uvicorn app.main:app --host 0.0.0.0 --port $PORT` (or deploy via `Dockerfile`).
-5. Use **Clear build cache & deploy** when clearing out old cached packages.
+- **Deployed Website:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/
+- **Health Check:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/api/health
+- **Swagger API Docs:** https://enterprise-it-support-agentic-rag-copilot-18k9.onrender.com/docs
+
+Deployment configuration used on Render:
+1. Build command: `pip install -r requirements.txt`
+2. Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+3. Environment variables: `PYTHON_VERSION=3.13.5`, `EMBEDDING_MODEL=multilingual-e5-large`, plus API keys.
 
 ---
 
